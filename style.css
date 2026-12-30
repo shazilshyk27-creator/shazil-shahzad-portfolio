@@ -47,6 +47,15 @@ h3{font-size:clamp(28px,3.4vw,48px);margin-bottom:.5em}
 .sorter ul{list-style:none;margin:0 0 20px;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));font-size:15px;text-align:center}
 .sorter li{padding-top:6px;border-top:10px solid var(--c)}
 .sorter p{margin:16px 0 0;font-size:16px}.sorter .btn,.draws .btn{background:var(--boat);color:var(--ink)}.sorter .btn:hover,.draws .btn:hover{background:#fff}
+.doc canvas{width:100%;aspect-ratio:3/2;background:var(--night)}.doc>p{margin:14px 0 0;font-size:16px}
+.asks{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0}
+.asks button{min-height:44px;padding:8px 14px;border:0;background:#ffffff1f;color:#fff;font:700 16px/1.25 "Zen Kaku Gothic New",Verdana,sans-serif;text-align:left;cursor:pointer}
+.asks button:not([aria-pressed=true]):hover{background:#ffffff3d}.asks [aria-pressed=true]{background:var(--boat);color:var(--ink)}
+.reply{background:#fff;color:var(--ink);padding:16px 20px;min-height:190px}.reply p{margin:0;max-width:none}
+.reply span{transition:opacity .2s}.reply .off{opacity:0}
+.reply button{min-width:32px;min-height:32px;margin:0 2px;border:0;background:var(--deep);color:#fff;font:700 15px/1 "Zen Kaku Gothic New",Verdana,sans-serif;cursor:pointer}
+.reply button:hover,.reply [aria-pressed=true]{background:var(--boat);color:var(--ink)}.reply button:focus-visible{outline-color:var(--ink)}
+#source{margin-top:12px;padding-top:12px;border-top:2px solid var(--sky);font-size:16px}#source:empty{display:none}
 .talk{background:var(--night)}.talk canvas{width:100%;height:130px}
 .talk ol{list-style:none;margin:0;padding:0 clamp(20px,2.6vw,36px) clamp(20px,2.6vw,36px);display:grid;gap:12px;font:400 clamp(19px,1.9vw,26px)/1.25 var(--display)}
 .nv{text-align:right;color:var(--boat)}.talk .act{font:700 17px/1.4 "Zen Kaku Gothic New",Verdana,sans-serif;color:#fff}
@@ -70,6 +79,6 @@ footer .band{padding-block:0 28px}footer p{margin:0;max-width:none;font-size:15p
 h1{font-size:clamp(46px,13.4vw,104px)}
 .lead,.about,.draws .band{grid-template-columns:minmax(0,1fr)}.about img{width:min(70%,340px)}
 .kit{grid-template-columns:1fr 1fr;gap:28px 24px}.rows li{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){.kit{grid-template-columns:1fr}nav{gap:0 14px;font-size:16px}.views button{padding:0 12px}#pause{border-left:0}}
+@media(max-width:520px){.reply{min-height:262px}.kit{grid-template-columns:1fr}nav{gap:0 14px;font-size:16px}.views button{padding:0 12px}#pause{border-left:0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .still .swell svg{animation-play-state:paused}
