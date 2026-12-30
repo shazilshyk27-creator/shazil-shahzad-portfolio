@@ -162,6 +162,91 @@ const sorter = (img, W, H, px, mid, own) => {
   eye.observe(cv);
 };
 
+// DocChat: pieces of a PDF become points; a question ripples out to the closest five
+{
+  const cv = $('pond'), cx = cv.getContext('2d'), FILE = 'Ocean waves.pdf';
+  const tint = ['#a8c5d8', '#5f8fb4', '#ecd9b0'], mids = [[.24, .27], [.74, .33], [.33, .77]];
+  const off = [[0, 0], [.1, .06], [-.1, .05], [.03, -.12], [-.05, .13], [.13, -.09]];
+  const dots = mids.flatMap((m, p) => off.map((o, i) => ({ p, i, x: m[0] + o[0] * (1 + p*.12), y: m[1] + o[1] * (1.15 - p*.1) })));
+  const asks = [
+    { q: 'What makes ocean waves?', at: [.275, .335], a: 'Most waves are made by wind. As it blows over the water, it passes energy to the surface [1]. Stronger wind, blowing for longer over more open sea, makes bigger waves [2].',
+      s: ['Wind blowing across the sea drags on the surface and passes energy into it.', 'Wave size depends on wind speed, how long it blows and the distance it covers.'] },
+    { q: 'Why do waves break?', at: [.775, .4], a: 'In shallow water the seabed slows the bottom of the wave while the top keeps moving [1]. The wave gets steeper until its crest topples over [2].',
+      s: ['Near the shore, the base of the wave is slowed by the seabed.', 'The front steepens until the crest overtakes the base and falls.'] },
+    { q: 'Who painted The Great Wave?', at: [.84, .84], a: "I couldn't find this in your documents.", s: [] },
+  ];
+  let fly = 0, drop = 0, cur = null, near = [], cite = -1, t = 0, last = 0, tell = false, once = false;
+  const ease = x => 1 - (1 - Math.max(0, Math.min(1, x))) ** 3;
+  const geo = () => { const w = cv.clientWidth, h = cv.clientHeight; return { w, h, X: u => w * (.33 + .64*u), Y: v => h * (.04 + .92*v) }; };
+  const pick = a => { const g = geo(), d = o => Math.hypot(g.X(o.x) - g.X(a.at[0]), g.Y(o.y) - g.Y(a.at[1])); return [...dots].sort((m, n) => d(m) - d(n)).slice(0, 5); };
+  const paint = () => {
+    const D = Math.min(devicePixelRatio || 1, 2), g = geo(), { w, h } = g;
+    if (cv.width !== Math.round(w*D)) { cv.width = Math.round(w*D); cv.height = Math.round(h*D); }
+    cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, w, h);
+    const ph = h * .28, pw = ph * .78, px = w * .05, hit = cite >= 0 ? near[cite] : null, r0 = Math.max(4, w / 95);
+    const spot = o => [g.X(o.x) + Math.sin(t * .9 + o.i * 2 + o.p) * r0 * .5, g.Y(o.y) + Math.cos(t * .8 + o.i * 1.7) * r0 * .5];
+    for (let p = 0; p < 3; p++) {                       // the pages, each line block is one piece
+      const y = h * (.04 + p * .32), on = hit?.p === p;
+      cx.fillStyle = on ? '#e8a867' : '#fff'; cx.fillRect(px - (on ? 4 : 0), y - (on ? 4 : 0), pw + (on ? 8 : 0), ph + (on ? 8 : 0));
+      cx.fillStyle = '#fff'; cx.fillRect(px, y, pw, ph);
+      for (let i = 0; i < 6; i++) {
+        cx.fillStyle = on && hit.i === i ? '#e8a867' : tint[p];
+        const by = y + ph * (.1 + i * .14); cx.fillRect(px + pw*.12, by, pw * .76, ph * .045); cx.fillRect(px + pw*.12, by + ph*.06, pw * (.4 + (i*7 % 4) * .1), ph * .035);
+      }
+    }
+    const a = cur, k = ease(drop / .35), rip = ease((drop - .3) / .7);
+    if (a && k > 0) {
+      const x = g.X(a.at[0]), y = g.Y(a.at[1]), far = Math.max(...near.map(o => Math.hypot(g.X(o.x) - x, g.Y(o.y) - y))) + r0 * 2.4;
+      for (let i = 0; i < 4; i++) { const R = far * (rip - i * .2); if (R > 0) { cx.globalAlpha = i ? .5 - i*.1 : 1; cx.strokeStyle = '#fff'; cx.lineWidth = i ? 1.5 : 2.5; cx.beginPath(); cx.arc(x, y, R, 0, 7); cx.stroke(); } }
+      cx.globalAlpha = 1;
+      near.forEach((o, i) => { const [ox, oy] = spot(o), d = Math.hypot(ox - x, oy - y);
+        if (rip * far > d) { cx.strokeStyle = '#e8a867'; cx.lineWidth = i === cite ? 5 : 2; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(ox, oy); cx.stroke(); } });
+    }
+    dots.forEach((o, n) => {                            // pieces fly out of their page and become points
+      const q = ease(fly * 1.8 - n / dots.length * .8), [x1, y1] = spot(o), x0 = px + pw * .5, y0 = h * (.04 + o.p * .32) + ph * (.12 + o.i * .14);
+      if (q <= 0) return;
+      const x = x0 + (x1 - x0) * q, y = y0 + (y1 - y0) * q - Math.sin(q * Math.PI) * h * .08, bw = pw * .76 * (1 - q) + r0 * 2 * q, bh = ph * .045 * (1 - q) + r0 * 2 * q;
+      const i = near.indexOf(o), lit = a && i >= 0 && rip > .75, R = lit ? 1.5 : 1;
+      cx.fillStyle = lit && i === cite ? '#e8a867' : lit ? '#fff' : tint[o.p]; cx.beginPath();
+      if (q > .9) cx.arc(x, y, r0 * R, 0, 7); else cx.rect(x - bw/2, y - bh/2, bw, bh); cx.fill();
+    });
+    if (a && k > 0) { cx.fillStyle = '#e8a867'; cx.strokeStyle = '#0c2648'; cx.lineWidth = 3; cx.beginPath(); cx.arc(g.X(a.at[0]), g.Y(a.at[1]) - (1 - k) * h * .3, r0 * 1.9, 0, 7); cx.fill(); cx.stroke(); }
+  };
+  const show = i => {
+    cite = i; const o = near[i];
+    $('reply').querySelectorAll('button').forEach((b, n) => b.setAttribute('aria-pressed', n === i));
+    $('source').textContent = `${FILE}, page ${o.p + 1}: “${cur.s[i]}”`; paint();
+  };
+  const answer = () => {
+    const box = $('reply'); box.replaceChildren();
+    cur.a.split(/(\[\d\]|\s+)/).filter(Boolean).forEach((w, n) => {
+      const id = w.match(/^\[(\d)\]$/)?.[1], el = document.createElement(id ? 'button' : 'span');
+      el.textContent = id || w;
+      if (id) { el.setAttribute('aria-label', `Show source ${id}`); el.setAttribute('aria-pressed', 'false'); el.onclick = () => show(id - 1); }
+      else if (moving) { el.className = 'off'; setTimeout(() => el.classList.remove('off'), n * 28); }
+      box.append(el);
+    });
+  };
+  const ask = n => {
+    cur = asks[n]; near = pick(cur); cite = -1; drop = 0; tell = true;
+    $('asks').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === n));
+    $('reply').textContent = 'Searching your documents…'; $('source').textContent = '';
+    if (!moving) { fly = drop = 1; tell = false; answer(); paint(); }
+  };
+  asks.forEach((a, n) => { const b = document.createElement('button'); b.textContent = a.q; b.setAttribute('aria-pressed', 'false'); b.onclick = () => ask(n); $('asks').append(b); });
+  const f = now => {
+    requestAnimationFrame(f); const dt = Math.min(.05, (now - last)/1000); last = now;
+    if (tell && !moving) { fly = drop = 1; tell = false; answer(); paint(); }
+    if (!moving || !seen.get(cv)) return;
+    t += dt; if (once) fly = Math.min(1, fly + dt / 2);
+    if (cur && fly === 1) drop = Math.min(1, drop + dt / 1.7);
+    if (tell && drop === 1) { tell = false; answer(); }
+    paint();
+  };
+  cv.onseen = () => { cv.onseen = null; once = true; ask(1); };
+  eye.observe(cv); new ResizeObserver(() => { if (cur) near = pick(cur); paint(); }).observe(cv); requestAnimationFrame(f);
+}
+
 // Nova: a voice line made of waves
 {
   const cv = $('voice'), cx = cv.getContext('2d'); let t = 0, last = 0, once = false;
